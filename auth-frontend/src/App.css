@@ -1,0 +1,7 @@
+/* src/App.css */
+body { font-family: Arial, sans-serif; background:#f5f6fb; }
+.container { max-width:640px; margin:40px auto; }
+.card { background:white; padding:16px; margin:12px 0; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.08); }
+input, select, textarea { width:100%; padding:8px; margin:6px 0; box-sizing:border-box; }
+button { padding:8px 16px; cursor:pointer; }
+h1,h2,h3,h4 { margin:6px 0; }
