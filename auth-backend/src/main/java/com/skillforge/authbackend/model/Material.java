@@ -25,6 +25,6 @@ public class Material {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "topic_id")
-    @JsonBackReference
+    @JsonBackReference("topic-materials")
     private Topic topic;
 }

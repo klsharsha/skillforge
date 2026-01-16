@@ -1,44 +1,34 @@
 import React from "react";
-import "./navbar.css";
+import "./App.css";
 
 function Navbar({ role }) {
+  const items = {
+    STUDENT: ["Learning", "Courses", "Profile"],
+    INSTRUCTOR: ["Course Upload", "My Students", "Earnings"],
+    ADMIN: ["User Management", "System Settings", "Reports"],
+  };
+
   return (
-    <nav className="navbar">
-      <h2 className="logo">Role Dashboard</h2>
-
-      <div className="dropdown">
-        <button className="dropbtn">
-          {role} Menu ▼
-        </button>
-
-        <div className="dropdown-content">
-          {role === "STUDENT" && (
-            <>
-              <a href="#!">Learning</a>
-              <a href="#!">Courses</a>
-              <a href="#!">Profile</a>
-            </>
-          )}
-
-          {role === "INSTRUCTOR" && (
-            <>
-              <a href="#!">Course Upload</a>
-              <a href="#!">My Students</a>
-              <a href="#!">Earnings</a>
-            </>
-          )}
-
-          {role === "ADMIN" && (
-            <>
-              <a href="#!">User Management</a>
-              <a href="#!">System Settings</a>
-              <a href="#!">Reports</a>
-            </>
-          )}
-          <a href="#!" onClick={() => { localStorage.clear(); window.location.href = "/"; }} style={{ borderTop: "1px solid #ddd", color: "red" }}>Logout</a>
+    <header className="navbar">
+      <div className="nav-brand">SkillFlow</div>
+      <div className="nav-actions">
+        <div className="pill">{role || "Guest"}</div>
+        <div className="dropdown">
+          <button className="btn btn-ghost">Menu</button>
+          <div className="dropdown-menu">
+            {(items[role] || []).map((label) => (
+              <a key={label} href="#!">{label}</a>
+            ))}
+            <button
+              onClick={() => { localStorage.clear(); window.location.href = "/"; }}
+              style={{ color: "#dc2626", borderTop: "1px solid var(--border)" }}
+            >
+              Logout
+            </button>
+          </div>
         </div>
       </div>
-    </nav>
+    </header>
   );
 }
 

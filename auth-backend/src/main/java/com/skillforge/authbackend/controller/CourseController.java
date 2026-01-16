@@ -3,7 +3,10 @@ package com.skillforge.authbackend.controller;
 import com.skillforge.authbackend.model.Course;
 import com.skillforge.authbackend.model.Topic;
 import com.skillforge.authbackend.model.Material;
+import com.skillforge.authbackend.model.Enrollment;
 import com.skillforge.authbackend.repository.CourseRepository;
+import com.skillforge.authbackend.repository.EnrollmentRepository;
+import com.skillforge.authbackend.repository.UserRepository;
 import com.skillforge.authbackend.service.FileStorageService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -23,48 +26,22 @@ public class CourseController {
     private CourseRepository courseRepository;
 
     @Autowired
+    private EnrollmentRepository enrollmentRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
     private FileStorageService fileStorageService;
 
     @PostMapping
-    public ResponseEntity<?> createCourse(@RequestParam("course") String courseJson,
-            @RequestParam(value = "file", required = false) MultipartFile file) {
+    public ResponseEntity<?> createCourse(@RequestBody Course course) {
         try {
-            ObjectMapper mapper = new ObjectMapper();
-            Course course = mapper.readValue(courseJson, Course.class);
-
-            // If file is provided, create a default Topic and Material
-            if (file != null && !file.isEmpty()) {
-                String fileName = fileStorageService.saveFile(file);
-
-                Topic defaultTopic = new Topic();
-                defaultTopic.setTitle("General");
-                defaultTopic.setCourse(course);
-
-                Material material = new Material();
-                material.setTitle(file.getOriginalFilename());
-                material.setUrl(fileName);
-
-                // Determine type
-                String type = file.getContentType();
-                if (type != null && type.contains("pdf")) {
-                    material.setType("PDF");
-                } else if (type != null && type.contains("video")) {
-                    material.setType("VIDEO");
-                } else {
-                    material.setType("FILE");
-                }
-
-                material.setTopic(defaultTopic);
-                defaultTopic.getMaterials().add(material);
-
-                course.getTopics().add(defaultTopic);
-            }
-
+            course.setInstructorEmail(course.getInstructorEmail());
             Course savedCourse = courseRepository.save(course);
             return ResponseEntity.ok(savedCourse);
-
-        } catch (IOException e) {
-            return ResponseEntity.status(500).body("Error uploading file");
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error creating course: " + e.getMessage());
         }
     }
 
@@ -76,6 +53,108 @@ public class CourseController {
         return courseRepository.findAll();
     }
 
+    @GetMapping("/enrolled")
+    public ResponseEntity<?> getEnrolledCourses(@RequestParam("email") String studentEmail) {
+        try {
+            List<Enrollment> enrollments = enrollmentRepository.findByStudentEmail(studentEmail);
+            List<Course> courses = enrollments.stream()
+                    .map(Enrollment::getCourse)
+                    .toList();
+            
+            // Order courses by prerequisite chain (courses with no prerequisites first)
+            List<Course> orderedCourses = orderCoursesByPrerequisites(courses);
+            
+            return ResponseEntity.ok(orderedCourses);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error fetching enrolled courses: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * Orders courses based on prerequisite relationships.
+     * Courses with no prerequisites come first, followed by courses that depend on them.
+     */
+    private List<Course> orderCoursesByPrerequisites(List<Course> courses) {
+        List<Course> ordered = new java.util.ArrayList<>();
+        java.util.Set<Long> processed = new java.util.HashSet<>();
+        java.util.Map<Long, Course> courseMap = courses.stream()
+                .collect(java.util.stream.Collectors.toMap(Course::getId, c -> c));
+        
+        // Recursive function to add course and its prerequisites
+        java.util.function.Consumer<Course> addCourseWithPrerequisites = new java.util.function.Consumer<Course>() {
+            @Override
+            public void accept(Course course) {
+                if (processed.contains(course.getId())) {
+                    return; // Already processed
+                }
+                
+                // If course has a prerequisite, process it first
+                if (course.getPrerequisiteId() != null && courseMap.containsKey(course.getPrerequisiteId())) {
+                    Course prerequisite = courseMap.get(course.getPrerequisiteId());
+                    this.accept(prerequisite);
+                }
+                
+                // Add current course if not already added
+                if (!processed.contains(course.getId())) {
+                    ordered.add(course);
+                    processed.add(course.getId());
+                }
+            }
+        };
+        
+        // Process all courses
+        for (Course course : courses) {
+            addCourseWithPrerequisites.accept(course);
+        }
+        
+        return ordered;
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getCourseById(@PathVariable Long id) {
+        return courseRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/{id}/assign")
+    public ResponseEntity<?> assignStudent(@PathVariable Long id, @RequestParam("email") String studentEmail) {
+        // Check if student email is registered
+        var userOpt = userRepository.findByEmail(studentEmail);
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.badRequest().body("Student email is not registered");
+        }
+        
+        // Check if user is actually a student
+        if (!"STUDENT".equals(userOpt.get().getRole())) {
+            return ResponseEntity.badRequest().body("Email does not belong to a student account");
+        }
+        
+        return courseRepository.findById(id).map(course -> {
+            // avoid duplicate assignment
+            boolean alreadyExists = enrollmentRepository
+                    .findByCourseIdAndStudentEmail(id, studentEmail)
+                    .isPresent();
+            if (alreadyExists) {
+                return ResponseEntity.ok("Student already assigned");
+            }
+
+            com.skillforge.authbackend.model.Enrollment enrollment = new com.skillforge.authbackend.model.Enrollment();
+            enrollment.setCourse(course);
+            enrollment.setStudentEmail(studentEmail);
+            enrollmentRepository.save(enrollment);
+            return ResponseEntity.ok("Student assigned successfully");
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{id}/students")
+    public ResponseEntity<?> getStudents(@PathVariable Long id) {
+        return courseRepository.findById(id).map(course -> {
+            var list = enrollmentRepository.findByCourseId(id);
+            return ResponseEntity.ok(list);
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteCourse(@PathVariable Long id) {
         courseRepository.deleteById(id);
@@ -83,58 +162,19 @@ public class CourseController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateCourse(@PathVariable Long id,
-            @RequestParam("course") String courseJson,
-            @RequestParam(value = "file", required = false) MultipartFile file) {
+    public ResponseEntity<?> updateCourse(@PathVariable Long id, @RequestBody Course course) {
         return courseRepository.findById(id).map(existingCourse -> {
-            try {
-                ObjectMapper mapper = new ObjectMapper();
-                Course updatedCourse = mapper.readValue(courseJson, Course.class);
-
-                // Update course fields
-                existingCourse.setTitle(updatedCourse.getTitle());
-                existingCourse.setDescription(updatedCourse.getDescription());
-                existingCourse.setDifficultyLevel(updatedCourse.getDifficultyLevel());
-
-                // If a new file is provided, update the default topic's material
-                if (file != null && !file.isEmpty()) {
-                    String fileName = fileStorageService.saveFile(file);
-
-                    // Find or create default topic
-                    Topic defaultTopic = existingCourse.getTopics().stream()
-                            .filter(t -> "General".equals(t.getTitle()))
-                            .findFirst()
-                            .orElseGet(() -> {
-                                Topic newTopic = new Topic();
-                                newTopic.setTitle("General");
-                                newTopic.setCourse(existingCourse);
-                                existingCourse.getTopics().add(newTopic);
-                                return newTopic;
-                            });
-
-                    Material material = new Material();
-                    material.setTitle(file.getOriginalFilename());
-                    material.setUrl(fileName);
-
-                    String type = file.getContentType();
-                    if (type != null && type.contains("pdf")) {
-                        material.setType("PDF");
-                    } else if (type != null && type.contains("video")) {
-                        material.setType("VIDEO");
-                    } else {
-                        material.setType("FILE");
-                    }
-
-                    material.setTopic(defaultTopic);
-                    defaultTopic.getMaterials().add(material);
-                }
-
-                Course savedCourse = courseRepository.save(existingCourse);
-                return ResponseEntity.ok(savedCourse);
-
-            } catch (IOException e) {
-                return ResponseEntity.status(500).body("Error updating course");
+            existingCourse.setTitle(course.getTitle());
+            existingCourse.setDescription(course.getDescription());
+            existingCourse.setDifficultyLevel(course.getDifficultyLevel());
+            
+            // Update prerequisite if provided
+            if (course.getPrerequisiteId() != null) {
+                existingCourse.setPrerequisiteId(course.getPrerequisiteId());
             }
+            
+            Course savedCourse = courseRepository.save(existingCourse);
+            return ResponseEntity.ok(savedCourse);
         }).orElse(ResponseEntity.notFound().build());
     }
 
@@ -205,5 +245,15 @@ public class CourseController {
     public ResponseEntity<?> deleteTopic(@PathVariable Long id) {
         topicRepository.deleteById(id);
         return ResponseEntity.ok("Topic deleted");
+    }
+
+    @DeleteMapping("/materials/{id}")
+    public ResponseEntity<?> deleteMaterial(@PathVariable Long id) {
+        try {
+            materialRepository.deleteById(id);
+            return ResponseEntity.ok("Material deleted successfully");
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Error deleting material: " + e.getMessage());
+        }
     }
 }

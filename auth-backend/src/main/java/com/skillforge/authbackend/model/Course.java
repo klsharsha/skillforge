@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +14,7 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Course {
 
     @Id
@@ -27,8 +29,12 @@ public class Course {
 
     private String instructorEmail;
 
+    // Prerequisite course that must be completed before this course
+    @Column(name = "prerequisite_id")
+    private Long prerequisiteId;
+
     @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonManagedReference
+    @JsonManagedReference("course-topics")
     private List<Topic> topics = new ArrayList<>();
 
     // Legacy fields removed or deprecated if we were doing a migration, but for now

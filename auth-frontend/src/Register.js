@@ -38,57 +38,52 @@ function Register() {
   }
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto", padding: "20px", border: "1px solid #ccc", borderRadius: "5px" }}>
-      <h2 style={{ textAlign: "center" }}>Register</h2>
-      {error && <p style={{ color: "red", textAlign: "center" }}>{error}</p>}
-
-      <form onSubmit={register}>
-        <div style={{ marginBottom: "15px" }}>
-          <label style={{ display: "block", marginBottom: "5px" }}>Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
-            required
-          />
+    <div className="auth-wrap">
+      <div className="card auth-card">
+        <div className="auth-header">
+          <h2>Create account</h2>
+          <p className="hint">Pick your role and start.</p>
         </div>
 
-        <div style={{ marginBottom: "15px" }}>
-          <label style={{ display: "block", marginBottom: "5px" }}>Password</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
-            required
-          />
-        </div>
+        {error && <p className="error">{error}</p>}
 
-        <div style={{ marginBottom: "15px" }}>
-          <label style={{ display: "block", marginBottom: "5px" }}>Role</label>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
-          >
-            <option value="STUDENT">Student</option>
-            <option value="INSTRUCTOR">Instructor</option>
-            <option value="ADMIN">Admin</option>
-          </select>
-        </div>
+        <form className="form" onSubmit={register}>
+          <div className="field">
+            <label>Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
 
-        <button
-          type="submit"
-          style={{ width: "100%", padding: "10px", backgroundColor: "#28a745", color: "white", border: "none", borderRadius: "3px", cursor: "pointer" }}
-        >
-          Register
-        </button>
-      </form>
+          <div className="field">
+            <label>Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
 
-      <p style={{ textAlign: "center", marginTop: "15px" }}>
-        Already have an account? <a href="/">Login here</a>
-      </p>
+          <div className="field">
+            <label>Role</label>
+            <select value={role} onChange={(e) => setRole(e.target.value)}>
+              <option value="STUDENT">Student</option>
+              <option value="INSTRUCTOR">Instructor</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+          </div>
+
+          <button type="submit" className="btn btn-primary btn-block">Register</button>
+        </form>
+
+        <p style={{ textAlign: "center", marginTop: "12px" }}>
+          Already have an account? <a href="/">Login</a>
+        </p>
+      </div>
     </div>
   );
 }

@@ -46,11 +46,17 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                    .requestMatchers("/error", "/error/**").permitAll()
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/uploads/**").permitAll()
                         .requestMatchers("/student/**").hasAnyRole("STUDENT", "ADMIN")
                         .requestMatchers("/instructor/**").hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
+                    // API secured endpoints
+                    .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/**").authenticated()
+                    .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/**").authenticated()
+                    .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/**").authenticated()
+                    .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/**").authenticated()
                         // Course Management
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/courses/**").authenticated()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/courses/**")
@@ -58,6 +64,15 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.PUT, "/courses/**")
                         .hasAnyRole("INSTRUCTOR", "ADMIN")
                         .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/courses/**")
+                        .hasAnyRole("INSTRUCTOR", "ADMIN")
+                        // Quiz Management
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/quizzes/*/submit").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/quizzes/**").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/quizzes/**")
+                        .hasAnyRole("INSTRUCTOR", "ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.PUT, "/quizzes/**")
+                        .hasAnyRole("INSTRUCTOR", "ADMIN")
+                        .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/quizzes/**")
                         .hasAnyRole("INSTRUCTOR", "ADMIN")
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

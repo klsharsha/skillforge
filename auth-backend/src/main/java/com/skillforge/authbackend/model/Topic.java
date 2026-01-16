@@ -23,12 +23,21 @@ public class Topic {
 
     private String title;
 
+    @Column(name = "video_url")
+    private String videoUrl;
+
+    @Column(name = "pdf_url")
+    private String pdfUrl;
+
+    @Column(name = "external_link")
+    private String externalLink;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "course_id")
-    @JsonBackReference
+    @JsonBackReference("course-topics")
     private Course course;
 
     @OneToMany(mappedBy = "topic", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonManagedReference
+    @JsonManagedReference("topic-materials")
     private List<Material> materials = new ArrayList<>();
 }

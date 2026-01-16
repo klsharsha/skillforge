@@ -10,62 +10,70 @@ function Login() {
 
   async function login(e) {
     e.preventDefault();
+    setError("");
     try {
-      const res = await api.post("/auth/login", {
-        email,
-        password
-      });
-
+      const res = await api.post("/auth/login", { email, password });
+      
+      // Save to localStorage first
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("role", res.data.role);
       localStorage.setItem("email", res.data.email);
-
-      nav("/dashboard");
-
+      
+      // Small delay to let state update before navigation
+      setTimeout(() => {
+        // Redirect based on role
+        if (res.data.role === "STUDENT") {
+          nav("/student-dashboard", { replace: true });
+        } else if (res.data.role === "INSTRUCTOR" || res.data.role === "ADMIN") {
+          nav("/instructor-dashboard", { replace: true });
+        } else {
+          nav("/", { replace: true });
+        }
+      }, 100);
     } catch (err) {
-      setError("Invalid credentials failed");
+      console.error("Login error:", err);
+      setError(err.response?.data?.message || "Invalid credentials");
     }
   }
 
   return (
-    <div style={{ maxWidth: "400px", margin: "50px auto", padding: "20px", border: "1px solid #ccc", borderRadius: "5px" }}>
-      <h2 style={{ textAlign: "center" }}>Login</h2>
-      {error && <p style={{ color: "red", textAlign: "center" }}>{error}</p>}
-
-      <form onSubmit={login}>
-        <div style={{ marginBottom: "15px" }}>
-          <label style={{ display: "block", marginBottom: "5px" }}>Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
-            required
-          />
+    <div className="auth-wrap">
+      <div className="card auth-card">
+        <div className="auth-header">
+          <h2>Welcome back</h2>
+          <p className="hint">Sign in to continue your learning.</p>
         </div>
 
-        <div style={{ marginBottom: "15px" }}>
-          <label style={{ display: "block", marginBottom: "5px" }}>Password</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={{ width: "100%", padding: "8px", boxSizing: "border-box" }}
-            required
-          />
-        </div>
+        {error && <p className="error">{error}</p>}
 
-        <button
-          type="submit"
-          style={{ width: "100%", padding: "10px", backgroundColor: "#007bff", color: "white", border: "none", borderRadius: "3px", cursor: "pointer" }}
-        >
-          Login
-        </button>
-      </form>
+        <form className="form" onSubmit={login}>
+          <div className="field">
+            <label>Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
 
-      <p style={{ textAlign: "center", marginTop: "15px" }}>
-        Don't have an account? <a href="/register">Register here</a>
-      </p>
+          <div className="field">
+            <label>Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <button type="submit" className="btn btn-primary btn-block">Login</button>
+        </form>
+
+        <p style={{ textAlign: "center", marginTop: "12px" }}>
+          Don't have an account? <a href="/register">Register</a>
+        </p>
+      </div>
     </div>
   );
 }

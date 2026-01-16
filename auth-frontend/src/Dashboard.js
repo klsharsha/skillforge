@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import Navbar from "./Navbar";
+import Sidebar from "./components/Sidebar";
 import { useNavigate } from "react-router-dom";
 import api from "./api"; // Use configured api
 import CourseForm from "./components/CourseForm";
 import CourseList from "./components/CourseList";
+import StudentDashboard from "./pages/StudentDashboard";
 
 function Dashboard() {
   const role = localStorage.getItem("role");
@@ -67,40 +69,44 @@ function Dashboard() {
   }, [role, nav, email]);
 
   return (
-    <div>
+    <div className="app-shell">
       <Navbar role={role} />
+      <div className="sf-layout">
+        <Sidebar role={role} />
+        <main className="sf-content">
+          {role === "STUDENT" ? (
+            <StudentDashboard />
+          ) : (
+            <div className="page stack">
+              <div className="section-heading">
+                <div>
+                  <p className="hint">Welcome back</p>
+                  <h1>{role} Dashboard</h1>
+                </div>
+              </div>
 
-      <div style={{ padding: "30px", marginTop: "20px" }}>
-        <h1>{role} Dashboard</h1>
-        <div style={{ padding: "20px", border: "1px solid #ddd", borderRadius: "5px", backgroundColor: "#f9f9f9", marginTop: "20px" }}>
-          <h3>Backend Response:</h3>
-          <p>{content || "Loading..."}</p>
-        </div>
+              <div className="card subtle-card">
+                <h3>Backend Response</h3>
+                <p>{content || "Loading..."}</p>
+              </div>
 
-        {role === "STUDENT" && (
-          <div style={{ marginTop: "20px" }}>
-            <h3>Your Courses</h3>
-            <ul>
-              <li>Java Basics</li>
-              <li>Spring Boot Masterclass</li>
-            </ul>
-          </div>
-        )}
-
-        {(role === "INSTRUCTOR" || role === "ADMIN") && (
-          <div style={{ marginTop: "20px" }}>
-            <CourseForm 
-              onCourseAdded={editingCourse ? handleCourseUpdated : fetchCourses} 
-              editingCourse={editingCourse}
-              onCancelEdit={handleCancelEdit}
-            />
-            <CourseList 
-              courses={courses} 
-              onCourseDeleted={fetchCourses}
-              onEditCourse={handleEditCourse}
-            />
-          </div>
-        )}
+              {(role === "INSTRUCTOR" || role === "ADMIN") && (
+                <div className="stack">
+                  <CourseForm 
+                    onCourseAdded={editingCourse ? handleCourseUpdated : fetchCourses} 
+                    editingCourse={editingCourse}
+                    onCancelEdit={handleCancelEdit}
+                  />
+                  <CourseList 
+                    courses={courses} 
+                    onCourseDeleted={fetchCourses}
+                    onEditCourse={handleEditCourse}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );
